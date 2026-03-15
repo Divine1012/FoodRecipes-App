@@ -11,7 +11,9 @@ data class MealListUiState(
     val selectedCategory: String? = null,
     val searchQuery: String = "chicken",
     val error: String? = null,
+    val infoMessage: String? = null,
+    val isShowingCachedData: Boolean = false,
     val currentPage: Int = 1,
-    val pageSize: Int = 30,
+    val pageSize: Int = 10,
     val canLoadMore: Boolean = false
 )

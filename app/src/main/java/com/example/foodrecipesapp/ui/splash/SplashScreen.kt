@@ -20,14 +20,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.foodrecipesapp.R
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 
 @Composable
 fun SplashScreen(
+    onPreload: suspend () -> Unit,
     onFinished: () -> Unit
 ) {
 
     LaunchedEffect(Unit) {
-        delay(2000)
+        val startTime = System.currentTimeMillis()
+        coroutineScope {
+            async { onPreload() }.await()
+        }
+        val elapsed = System.currentTimeMillis() - startTime
+        val remainingDelay = (2000L - elapsed).coerceAtLeast(0L)
+        delay(remainingDelay)
         onFinished()
     }
 

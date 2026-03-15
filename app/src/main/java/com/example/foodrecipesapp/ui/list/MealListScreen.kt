@@ -5,17 +5,23 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -33,6 +39,27 @@ fun MealListScreen(
     viewModel: MealListViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(Unit) {
+        viewModel.refreshIfStale()
+    }
+
+    LaunchedEffect(listState, uiState.visibleMeals.size, uiState.canLoadMore) {
+        snapshotFlow {
+            val lastVisibleItemIndex = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            val totalItemsCount = listState.layoutInfo.totalItemsCount
+            lastVisibleItemIndex to totalItemsCount
+        }.collect { (lastVisibleItemIndex, totalItemsCount) ->
+            if (!uiState.canLoadMore || totalItemsCount == 0) {
+                return@collect
+            }
+
+            if (lastVisibleItemIndex >= totalItemsCount - 3) {
+                viewModel.loadNextPage()
+            }
+        }
+    }
 
     when {
         uiState.isLoading && uiState.visibleMeals.isEmpty() -> {
@@ -68,7 +95,7 @@ fun MealListScreen(
 
                 ErrorContent(
                     message = uiState.error ?: "Erreur inconnue",
-                    onRetry = { viewModel.loadMeals() }
+                    onRetry = { viewModel.retryCurrentRequest() }
                 )
             }
         }
@@ -83,6 +110,7 @@ fun MealListScreen(
 
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
+                    state = listState,
                     contentPadding = PaddingValues(10.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
@@ -103,6 +131,47 @@ fun MealListScreen(
                             )
                         ) {
                             Text("Rechercher")
+                        }
+                    }
+
+                    uiState.infoMessage?.let { message ->
+                        item {
+                            AssistChip(
+                                onClick = { },
+                                label = { Text(message) },
+                                colors = AssistChipDefaults.assistChipColors(
+                                    containerColor = if (uiState.isShowingCachedData) {
+                                        FoodOrange.copy(alpha = 0.18f)
+                                    } else {
+                                        FoodOrange.copy(alpha = 0.12f)
+                                    }
+                                )
+                            )
+                        }
+                    }
+
+                    if (uiState.meals.isNotEmpty()) {
+                        item {
+                            val progress = uiState.visibleMeals.size.toFloat() / uiState.meals.size.toFloat()
+
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "${uiState.visibleMeals.size} recettes affichees sur ${uiState.meals.size}"
+                                )
+
+                                LinearProgressIndicator(
+                                    progress = { progress },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+
+                                if (uiState.canLoadMore) {
+                                    Text(
+                                        text = "Descends en bas de la liste pour charger la page suivante."
+                                    )
+                                }
+                            }
                         }
                     }
 
@@ -133,13 +202,21 @@ fun MealListScreen(
 
                     if (uiState.canLoadMore) {
                         item {
-                            LaunchedEffect(uiState.currentPage, uiState.visibleMeals.size) {
-                                viewModel.loadNextPage()
-                            }
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Button(
+                                    onClick = { viewModel.loadNextPage() },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = FoodOrange
+                                    )
+                                ) {
+                                    Text("Charger plus")
+                                }
 
-                            CircularProgressIndicator(
-                                modifier = Modifier.padding(16.dp)
-                            )
+                                CircularProgressIndicator()
+                            }
                         }
                     }
                 }

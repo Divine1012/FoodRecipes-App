@@ -6,11 +6,13 @@
 
 - Correction de l'activite declaree dans `app/src/main/AndroidManifest.xml`.
 - L'application pointe maintenant vers `com.example.foodrecipesapp.MainActivity`.
+- Le splash precharge maintenant les categories et un premier lot de recettes avant l'arrivee sur la liste.
 
 ### Liste des recettes
 
 - Ajout d'une pagination simulee cote application.
 - La liste affiche des blocs de recettes via `visibleMeals`, `currentPage`, `pageSize` et `loadNextPage()`.
+- Le chargement du bloc suivant se declenche maintenant quand l'utilisateur approche reellement du bas de la liste avec `LazyListState`.
 
 ### Categories
 
@@ -28,6 +30,14 @@
 
 - Implementation du composant `ui/components/ErrorContent.kt`.
 - Utilisation de ce composant sur les ecrans liste et detail.
+- Ajout d'un message explicite quand les donnees affichees proviennent du cache local en mode hors ligne.
+
+### Cache local et synchronisation
+
+- Le chargement de la liste et des categories suit maintenant une strategie `cache d'abord`, puis rafraichissement reseau si necessaire.
+- `SyncInfoDao` est maintenant utilise pour memoriser les dates de synchronisation des recherches, categories et filtres.
+- Un rafraichissement automatique est lance quand les donnees locales sont trop anciennes.
+- Les recettes partielles renvoyees par le filtre categorie sont fusionnees avec le cache local pour conserver les details deja connus.
 
 ### Nettoyage
 
@@ -46,25 +56,18 @@
 
 ## Reste a faire
 
-### Ecran de chargement
-
-- Verifier que le splash screen precharge reellement les donnees en arriere-plan.
-- Actuellement, il faut confirmer que l'ecran ne se limite pas a un simple `delay(2000)`.
-
 ### Recherche
 
 - Verifier si le comportement attendu est un filtrage immediat pendant la saisie ou si le bouton `Rechercher` suffit.
 
 ### Hors ligne / cache local
 
-- Verifier le comportement exact apres un premier chargement reussi, puis sans connexion reseau.
-- Confirmer que les donnees deja consultees restent bien disponibles hors ligne.
+- Verifier manuellement le comportement exact apres un premier chargement reussi, puis sans connexion reseau.
+- Confirmer sur emulateur que le message de cache local s'affiche bien dans tous les cas attendus.
 
 ### Mise a jour reguliere des donnees
 
-- `SyncInfoEntity` et `SyncInfoDao` existent mais ne semblent pas encore branches dans le flux principal.
-- `refreshCategories()` existe mais ne semble pas appelee automatiquement.
-- Il manque vraisemblablement une vraie strategie de rafraichissement periodique du cache local.
+- Verifier manuellement qu'un retour sur la liste relance bien le rafraichissement apres expiration de la fenetre de sync.
 
 ## A verifier manuellement
 
@@ -74,6 +77,7 @@
 - Retry apres erreur reseau.
 - Affichage hors ligne apres un premier chargement reussi.
 - Pagination en bas de liste.
+- Prechargement effectif pendant le splash screen.
 
 ## Observations
 
