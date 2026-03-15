@@ -49,13 +49,13 @@ fun MealCard(
             )
 
             Text(
-                text = "Catégorie : ${meal.category.ifBlank { "Non précisée" }}",
+                text = "Categorie : ${meal.category.ifBlank { "Non precisee" }}",
                 color = FoodTextSecondary,
                 modifier = Modifier.padding(start = 12.dp, top = 6.dp, end = 12.dp)
             )
 
             Text(
-                text = "Origine : ${meal.area.ifBlank { "Non précisée" }}",
+                text = "Origine : ${meal.area.ifBlank { "Non precisee" }}",
                 color = FoodTextSecondary,
                 modifier = Modifier.padding(start = 12.dp, top = 2.dp, end = 12.dp, bottom = 12.dp)
             )

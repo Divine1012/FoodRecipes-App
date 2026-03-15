@@ -1,6 +1,5 @@
 package com.example.foodrecipesapp.ui.list
 
-import com.example.foodrecipesapp.ui.components.SearchBar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,17 +11,19 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.foodrecipesapp.ui.components.CategoryChips
+import com.example.foodrecipesapp.ui.components.ErrorContent
 import com.example.foodrecipesapp.ui.components.FoodTopBar
 import com.example.foodrecipesapp.ui.components.MealCard
+import com.example.foodrecipesapp.ui.components.SearchBar
 import com.example.foodrecipesapp.ui.theme.FoodOrange
 import com.example.foodrecipesapp.ui.theme.FoodScreenBackground
 
@@ -34,7 +35,7 @@ fun MealListScreen(
     val uiState by viewModel.uiState.collectAsState()
 
     when {
-        uiState.isLoading && uiState.meals.isEmpty() -> {
+        uiState.isLoading && uiState.visibleMeals.isEmpty() -> {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -65,27 +66,10 @@ fun MealListScreen(
             ) {
                 FoodTopBar()
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(24.dp),
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        text = uiState.error ?: "Erreur inconnue",
-                        color = MaterialTheme.colorScheme.error
-                    )
-
-                    Button(
-                        onClick = { viewModel.loadMeals() },
-                        modifier = Modifier.padding(top = 16.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = FoodOrange
-                        )
-                    ) {
-                        Text("Réessayer")
-                    }
-                }
+                ErrorContent(
+                    message = uiState.error ?: "Erreur inconnue",
+                    onRetry = { viewModel.loadMeals() }
+                )
             }
         }
 
@@ -137,11 +121,26 @@ fun MealListScreen(
                         }
                     }
 
-                    items(uiState.meals) { meal ->
+                    items(
+                        items = uiState.visibleMeals,
+                        key = { meal -> meal.id }
+                    ) { meal ->
                         MealCard(
                             meal = meal,
                             onClick = { onMealClick(meal.id) }
                         )
+                    }
+
+                    if (uiState.canLoadMore) {
+                        item {
+                            LaunchedEffect(uiState.currentPage, uiState.visibleMeals.size) {
+                                viewModel.loadNextPage()
+                            }
+
+                            CircularProgressIndicator(
+                                modifier = Modifier.padding(16.dp)
+                            )
+                        }
                     }
                 }
             }

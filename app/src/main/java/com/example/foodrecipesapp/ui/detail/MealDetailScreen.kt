@@ -1,13 +1,13 @@
 package com.example.foodrecipesapp.ui.detail
 
-import com.example.foodrecipesapp.ui.components.FoodTopBar
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -19,9 +19,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
+import com.example.foodrecipesapp.ui.components.ErrorContent
+import com.example.foodrecipesapp.ui.components.FoodTopBar
 
 @Composable
 fun MealDetailScreen(
@@ -30,6 +34,8 @@ fun MealDetailScreen(
     viewModel: MealDetailViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+
+    BackHandler(onBack = onBack)
 
     LaunchedEffect(mealId) {
         viewModel.loadMealDetail(mealId)
@@ -40,14 +46,22 @@ fun MealDetailScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(24.dp),
-                verticalArrangement = Arrangement.Center
+                    .background(Color(0xFFEDEDED))
             ) {
-                CircularProgressIndicator()
-                Text(
-                    text = "Chargement du détail...",
-                    modifier = Modifier.padding(top = 16.dp)
-                )
+                FoodTopBar(showTitle = false, onBackClick = onBack)
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(24.dp),
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    CircularProgressIndicator()
+                    Text(
+                        text = "Chargement du detail...",
+                        modifier = Modifier.padding(top = 16.dp)
+                    )
+                }
             }
         }
 
@@ -55,20 +69,14 @@ fun MealDetailScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(24.dp),
-                verticalArrangement = Arrangement.Center
+                    .background(Color(0xFFEDEDED))
             ) {
-                Text(
-                    text = uiState.error ?: "Erreur inconnue",
-                    color = MaterialTheme.colorScheme.error
-                )
+                FoodTopBar(showTitle = false, onBackClick = onBack)
 
-                Button(
-                    onClick = onBack,
-                    modifier = Modifier.padding(top = 16.dp)
-                ) {
-                    Text("Retour")
-                }
+                ErrorContent(
+                    message = uiState.error ?: "Erreur inconnue",
+                    onRetry = { viewModel.loadMealDetail(mealId) }
+                )
             }
         }
 
@@ -78,9 +86,9 @@ fun MealDetailScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(androidx.compose.ui.graphics.Color(0xFFEDEDED))
+                    .background(Color(0xFFEDEDED))
             ) {
-                FoodTopBar(showTitle = false)
+                FoodTopBar(showTitle = false, onBackClick = onBack)
 
                 Column(
                     modifier = Modifier
@@ -90,7 +98,7 @@ fun MealDetailScreen(
                     AsyncImage(
                         model = meal.imageUrl,
                         contentDescription = meal.title,
-                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(250.dp)
@@ -105,15 +113,28 @@ fun MealDetailScreen(
                         )
 
                         Text(
-                            text = "Updated January 1st, 2023",
-                            color = androidx.compose.ui.graphics.Color.Gray,
+                            text = "Categorie : ${meal.category.ifBlank { "Non precisee" }}",
+                            color = Color.Gray,
                             modifier = Modifier.padding(top = 4.dp)
+                        )
+
+                        Text(
+                            text = "Origine : ${meal.area.ifBlank { "Non precisee" }}",
+                            color = Color.Gray,
+                            modifier = Modifier.padding(top = 2.dp)
                         )
 
                         Text(
                             text = meal.ingredients.joinToString("\n"),
                             modifier = Modifier.padding(top = 16.dp)
                         )
+
+                        if (meal.instructions.isNotBlank()) {
+                            Text(
+                                text = meal.instructions,
+                                modifier = Modifier.padding(top = 16.dp)
+                            )
+                        }
 
                         Button(
                             onClick = onBack,
